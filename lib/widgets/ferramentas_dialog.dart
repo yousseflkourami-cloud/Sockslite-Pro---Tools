@@ -7,7 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../screens/connection_profiles_screen.dart';
 import '../services/ads_actions.dart';
-import '../screens/sockslite_guide_screen.dart';
+import '../screens/connection_guide_screen.dart';
 import '../services/tool_actions.dart';
 import '../theme/app_colors.dart';
 import '../util/push_after_dialog.dart';
@@ -24,7 +24,17 @@ Future<void> showFerramentasDialog(BuildContext context) {
       return const _FerramentasBody();
     },
     transitionBuilder: (context, animation, secondaryAnimation, child) {
-      return FadeTransition(opacity: animation, child: child);
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+      );
+      return SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.1),
+          end: Offset.zero,
+        ).animate(curved),
+        child: FadeTransition(opacity: animation, child: child),
+      );
     },
   );
 }
@@ -55,8 +65,8 @@ class _FerramentasBody extends StatelessWidget {
       ),
       const _Tool('rotear', 'ROUTE', Icons.cloud_outlined, Color(0xFF64B5F6)),
       const _Tool(
-        'sockslite_guide',
-        'SOCKSLITE GUIDE',
+        'connection_guide',
+        'CONNECTION GUIDE',
         Icons.menu_book_outlined,
         Color(0xFF4FC3F7),
       ),
@@ -112,68 +122,59 @@ class _FerramentasBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tools = _tools();
-    return Center(
+    return Align(
+      alignment: Alignment.bottomCenter,
       child: Material(
         color: Colors.transparent,
         child: Container(
-          width: MediaQuery.sizeOf(context).width * 0.92,
-          height: math.min(640, MediaQuery.sizeOf(context).height * 0.72),
-          constraints: const BoxConstraints(maxWidth: 420),
+          width: double.infinity,
+          height: math.min(680, MediaQuery.sizeOf(context).height * 0.82),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF757575), Color(0xFF424242)],
-            ),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Colors.white24),
+            color: AppColors.scaffoldBlack,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border.all(color: AppColors.modalBorder),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const SizedBox(height: 10),
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+                padding: const EdgeInsets.fromLTRB(18, 10, 8, 6),
                 child: Row(
                   children: [
                     Expanded(
                       child: Text(
-                        'TOOLS',
-                        style: GoogleFonts.fredoka(
+                        'Tool shelf',
+                        style: GoogleFonts.dmSans(
                           color: Colors.white,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                           fontSize: 20,
                         ),
                       ),
                     ),
                     IconButton(
                       onPressed: () => popAfterInterstitial(context),
-                      icon: const Icon(
-                        Icons.close,
-                        color: Colors.redAccent,
-                        size: 26,
-                      ),
+                      icon: const Icon(Icons.close_rounded, color: Colors.white54),
                     ),
                   ],
                 ),
               ),
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                  child: GridView.builder(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 10,
-                          crossAxisSpacing: 10,
-                          childAspectRatio: 2.4,
-                        ),
-                    itemCount: tools.length,
-                    itemBuilder: (_, i) {
-                      final t = tools[i];
-                      return _ToolTile(tool: t);
-                    },
-                  ),
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 16),
+                  itemCount: tools.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 6),
+                  itemBuilder: (_, i) => _ToolTile(tool: tools[i]),
                 ),
               ),
             ],
@@ -192,19 +193,19 @@ class _ToolTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.toggleTileBg,
-      borderRadius: BorderRadius.circular(8),
+      color: AppColors.headerBar,
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         onTap: () {
           if (tool.id == 'privacy') {
             if (context.mounted) showPrivacyPolicyDialog(context);
             return;
           }
-          if (tool.id == 'sockslite_guide') {
+          if (tool.id == 'connection_guide') {
             runAfterRewarded(() {
               if (!context.mounted) return;
-              pushAfterClosingDialog(context, const SocksliteGuideScreen());
+              pushAfterClosingDialog(context, const ConnectionGuideScreen());
             });
             return;
           }
@@ -219,28 +220,31 @@ class _ToolTile extends StatelessWidget {
             unawaited(runToolAction(tool.id));
           });
         },
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.toggleTileBorder, width: 1),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
-              Icon(tool.icon, color: tool.color, size: 26),
-              const SizedBox(width: 8),
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: tool.color.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(tool.icon, color: tool.color, size: 20),
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   tool.label,
-                  style: GoogleFonts.nunito(
+                  style: GoogleFonts.dmSans(
                     color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
+              const Icon(Icons.chevron_right_rounded, color: Colors.white30),
             ],
           ),
         ),

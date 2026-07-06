@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Light pill bar with upload/download totals (display-only).
+import '../theme/app_colors.dart';
+
+/// Two metric tiles for upload/download (display-only).
 class NetworkStatsBar extends StatelessWidget {
   const NetworkStatsBar({
     super.key,
@@ -24,52 +26,87 @@ class NetworkStatsBar extends StatelessWidget {
     return '${mb < 10 ? mb.toStringAsFixed(2) : mb.toStringAsFixed(1)} MB';
   }
 
-  static const Color _pillBg = Color(0xFFE8E8E8);
-  static const Color _orange = Color(0xFFFF9800);
-  static const Color _text = Color(0xFF424242);
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: _MetricTile(
+            label: 'Upload',
+            value: formatBytes(uploadBytes),
+            icon: Icons.north_east_rounded,
+            accent: AppColors.yellowIconBg,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _MetricTile(
+            label: 'Download',
+            value: formatBytes(downloadBytes),
+            icon: Icons.south_west_rounded,
+            accent: AppColors.accentBlue,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MetricTile extends StatelessWidget {
+  const _MetricTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.accent,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: _pillBg,
-        borderRadius: BorderRadius.circular(999),
+        color: AppColors.cardGrey,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: accent.withValues(alpha: 0.45)),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Spacer(),
           Row(
-            mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.arrow_upward, color: _orange, size: 20),
+              Icon(icon, color: accent, size: 16),
               const SizedBox(width: 6),
               Text(
-                formatBytes(uploadBytes),
-                style: GoogleFonts.nunito(
-                  color: _text,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
+                label,
+                style: GoogleFonts.dmSans(
+                  color: Colors.white60,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 11,
+                ),
+              ),
+              Text(
+                ' (demo)',
+                style: GoogleFonts.dmSans(
+                  color: Colors.white38,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 9,
                 ),
               ),
             ],
           ),
-          const SizedBox(width: 28),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.arrow_downward, color: _orange, size: 20),
-              const SizedBox(width: 6),
-              Text(
-                formatBytes(downloadBytes),
-                style: GoogleFonts.nunito(
-                  color: _text,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                ),
-              ),
-            ],
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: GoogleFonts.robotoMono(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+              fontSize: 16,
+            ),
           ),
         ],
       ),

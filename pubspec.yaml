@@ -1,8 +1,8 @@
-name: fc_app3_sockslite_pro
-description: "Sockslite Pro — connection dashboard and local session UI (configure disclosure URLs for App Store)."
+name: sockslite_pro_ssh_tools
+description: "Sockslite Pro - Tools — connection profiles, guide, and local UI preview."
 publish_to: "none"
 
-version: 1.1.1+1
+version: 1.0.0+1
 
 environment:
   sdk: ^3.11.0
@@ -20,12 +20,12 @@ dependencies:
   http: ^1.3.0
   multiads:
     path: ./packages/multiads
+  flutter_native_splash: ^2.4.4
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-  flutter_native_splash: ^2.4.4
   flutter_launcher_icons: ^0.14.4
 
 flutter:
@@ -34,16 +34,19 @@ flutter:
     - assets/
 
 flutter_native_splash:
-  color: "#007BFF"
+  background_image: assets/splash.png
+  fullscreen: true
   ios: true
   android: true
   android_12:
-    color: "#007BFF"
+    color: "#2196F3"
+    image: assets/app_icon.png
+    icon_background_color: "#1565C0"
 
 flutter_launcher_icons:
   android: true
   ios: true
   image_path: assets/app_icon.png
   remove_alpha_ios: true
-  adaptive_icon_background: "#007BFF"
+  adaptive_icon_background: "#1565C0"
   adaptive_icon_foreground: assets/app_icon.png

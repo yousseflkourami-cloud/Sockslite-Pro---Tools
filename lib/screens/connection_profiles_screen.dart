@@ -170,194 +170,218 @@ class _ConnectionProfilesScreenState extends State<ConnectionProfilesScreen> {
       },
       child: Scaffold(
         backgroundColor: AppColors.scaffoldBlack,
-        appBar: AppBar(
-          backgroundColor: AppColors.headerBar,
-          foregroundColor: Colors.white,
-          title: Text(
-            'Saved profiles',
-            style: GoogleFonts.nunito(fontWeight: FontWeight.w800, fontSize: 18),
-          ),
-          actions: [
-            IconButton(
-              tooltip: 'Share all as text',
-              onPressed: _profiles.isEmpty ? null : () => unawaited(_shareAll()),
-              icon: const Icon(Icons.ios_share_outlined),
+        body: CustomScrollView(
+          slivers: [
+            SliverAppBar(
+              pinned: true,
+              expandedHeight: 120,
+              backgroundColor: AppColors.navBlueBottom,
+              foregroundColor: Colors.white,
+              actions: [
+                IconButton(
+                  tooltip: 'Share all as text',
+                  onPressed: _profiles.isEmpty ? null : () => unawaited(_shareAll()),
+                  icon: const Icon(Icons.ios_share_outlined),
+                ),
+              ],
+              flexibleSpace: FlexibleSpaceBar(
+                titlePadding: const EdgeInsets.only(left: 16, bottom: 14),
+                title: Text(
+                  'Saved profiles',
+                  style: GoogleFonts.dmSans(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                  ),
+                ),
+                background: Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [AppColors.navBlueTop, AppColors.navBlueBottom],
+                    ),
+                  ),
+                ),
+              ),
             ),
+            if (_loading)
+              const SliverFillRemaining(
+                child: Center(
+                  child: CircularProgressIndicator(color: AppColors.accentBlue),
+                ),
+              )
+            else if (_profiles.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: _EmptyProfiles(onAdd: () => unawaited(_openAddProfile())),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+                sliver: SliverList.separated(
+                  itemCount: _profiles.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, i) {
+                    final e = _profiles[i];
+                    return _ProfileTile(
+                      profile: e,
+                      subtitle: _subtitle(e),
+                      onTap: () => unawaited(_openEditor(existing: e)),
+                      onShare: () => unawaited(_shareOne(e)),
+                      onDelete: () => unawaited(_confirmDelete(e)),
+                    );
+                  },
+                ),
+              ),
           ],
         ),
-      body: _loading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.accentBlue),
-            )
-          : _profiles.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
+        floatingActionButton: _loading || _profiles.isEmpty
+            ? null
+            : FloatingActionButton.extended(
+                onPressed: () => unawaited(_openAddProfile()),
+                backgroundColor: AppColors.accentBlue,
+                foregroundColor: Colors.white,
+                icon: const Icon(Icons.add),
+                label: Text(
+                  'Add profile',
+                  style: GoogleFonts.dmSans(fontWeight: FontWeight.w700),
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+class _EmptyProfiles extends StatelessWidget {
+  const _EmptyProfiles({required this.onAdd});
+
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.inventory_2_outlined,
+            size: 56,
+            color: Colors.white.withValues(alpha: 0.35),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'No profiles yet',
+            style: GoogleFonts.dmSans(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 18,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Store hosts, ports, and notes for your SSH or proxy client. '
+            'Local reference only—no tunnel is created here.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.dmSans(
+              color: Colors.white60,
+              fontSize: 13,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 22),
+          FilledButton.icon(
+            onPressed: onAdd,
+            icon: const Icon(Icons.add),
+            label: const Text('Create first profile'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.accentBlue,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileTile extends StatelessWidget {
+  const _ProfileTile({
+    required this.profile,
+    required this.subtitle,
+    required this.onTap,
+    required this.onShare,
+    required this.onDelete,
+  });
+
+  final SavedConnectionProfile profile;
+  final String subtitle;
+  final VoidCallback onTap;
+  final VoidCallback onShare;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.headerBar,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppColors.accentBlue.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.dns_outlined,
+                  color: AppColors.accentBlue,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.folder_special_outlined,
-                      size: 56,
-                      color: Colors.white.withValues(alpha: 0.35),
-                    ),
-                    const SizedBox(height: 16),
                     Text(
-                      'No saved profiles yet',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.nunito(
+                      profile.label,
+                      style: GoogleFonts.dmSans(
                         color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 2),
                     Text(
-                      'Add labels, hosts, ports, and notes you use in your VPN '
-                      'or proxy client. Nothing here creates a tunnel—local reference only.',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.nunito(
-                        color: Colors.white60,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                        height: 1.45,
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    FilledButton.icon(
-                      onPressed: () => unawaited(_openAddProfile()),
-                      icon: const Icon(Icons.add, size: 22),
-                      label: Text(
-                        'Add profile',
-                        style: GoogleFonts.nunito(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14,
-                        ),
-                      ),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.accentBlue,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 12,
-                        ),
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.dmSans(
+                        color: Colors.white54,
+                        fontSize: 12,
+                        height: 1.3,
                       ),
                     ),
                   ],
                 ),
               ),
-            )
-          : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
-              itemCount: _profiles.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (context, i) {
-                final e = _profiles[i];
-                return Material(
-                  color: AppColors.cardGrey,
-                  borderRadius: BorderRadius.circular(12),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => unawaited(_openEditor(existing: e)),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.description_outlined,
-                            color: AppColors.accentBlue,
-                            size: 28,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  e.label,
-                                  style: GoogleFonts.nunito(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 15,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  _subtitle(e),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.nunito(
-                                    color: Colors.white60,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 12,
-                                    height: 1.3,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          PopupMenuButton<String>(
-                            icon: const Icon(
-                              Icons.more_vert,
-                              color: Colors.white54,
-                            ),
-                            color: AppColors.cardGrey,
-                            onSelected: (v) {
-                              switch (v) {
-                                case 'share':
-                                  unawaited(_shareOne(e));
-                                  break;
-                                case 'delete':
-                                  unawaited(_confirmDelete(e));
-                                  break;
-                              }
-                            },
-                            itemBuilder: (ctx) => [
-                              PopupMenuItem(
-                                value: 'share',
-                                child: Text(
-                                  'Share as text',
-                                  style: GoogleFonts.nunito(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              PopupMenuItem(
-                                value: 'delete',
-                                child: Text(
-                                  'Delete',
-                                  style: GoogleFonts.nunito(
-                                    color: Colors.redAccent,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-      floatingActionButton: _profiles.isEmpty
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: () => unawaited(_openAddProfile()),
-              backgroundColor: AppColors.accentBlue,
-              foregroundColor: Colors.white,
-              icon: const Icon(Icons.add),
-              label: Text(
-                'Add',
-                style: GoogleFonts.nunito(fontWeight: FontWeight.w800),
+              IconButton(
+                onPressed: onShare,
+                icon: const Icon(Icons.ios_share_outlined, color: Colors.white54),
               ),
-            ),
-    ),
+              IconButton(
+                onPressed: onDelete,
+                icon: const Icon(Icons.delete_outline, color: AppColors.proRed),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

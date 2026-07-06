@@ -9,29 +9,32 @@ import 'app_product_info.dart';
 /// - [privacyPolicyUrl] — public HTTPS URL (must match App Store Connect).
 /// - [supportUrl] — public support page (HTTPS; App Store Connect Support URL).
 /// - [supportEmail] — working mailbox shown to users and in review notes.
-///
-/// [termsOfUseUrl], [telegramUrl], and [instagramUrl] are optional; empty hides
-/// or downgrades related actions to a clear message.
 abstract final class StoreMetadata {
-  static const String appleAppId = '6766300051';
+  static const String appleAppId = '';
 
-  /// Public privacy policy page (HTTPS).
+  /// Public privacy policy page (HTTPS). Required for App Store submission.
   static const String privacyPolicyUrl =
-      'https://sites.google.com/view/sockslite-pro1/home';
+      'https://sites.google.com/view/sockslite-pro---ssh-tools/home';
 
   /// Terms of use / EULA (HTTPS).
-  static const String termsOfUseUrl =
-      'https://sites.google.com/view/sockslite-pro1/home';
+  static const String termsOfUseUrl = '';
 
   /// Public support page (HTTPS), e.g. Google Sites — use same URL in App Store Connect.
   static const String supportUrl =
-      'https://sites.google.com/view/sockslite-pro2/home';
+      'https://sites.google.com/view/sockslite-pro---ssh-tool/home';
 
-  /// Shown in mailto and support flows (replace with your live Gmail if different).
-  static const String supportEmail = 'sockslitepro@gmail.com';
+  /// Shown in mailto and support flows. Replace before submission.
+  static const String supportEmail = 'Hany05dev@outlook.com';
 
-  static const String telegramUrl = 'https://web.telegram.org';
-  static const String instagramUrl = 'https://www.instagram.com';
+  static const String telegramUrl = '';
+  static const String instagramUrl = '';
+
+  /// True when minimum App Store URLs and support contact are configured.
+  static bool get isReadyForAppStoreRelease =>
+      privacyPolicyUrl.startsWith('https://') &&
+      supportUrl.startsWith('https://') &&
+      supportEmail.isNotEmpty &&
+      !supportEmail.contains('example.com');
 
   static Uri? _parseHttpUrl(String value) {
     if (value.isEmpty) return null;
@@ -63,8 +66,18 @@ abstract final class StoreMetadata {
     return android ? androidStoreFrontUri() : iosStoreListingUri();
   }
 
-  static Uri mailtoSupportUri() {
+  static Uri? mailtoSupportUri() {
+    if (supportEmail.isEmpty) return null;
     final q = Uri.encodeComponent('${AppProductInfo.name} support');
     return Uri.parse('mailto:$supportEmail?subject=$q');
   }
+
+  /// Suggested text for App Store Connect → App Review Information → Notes.
+  static String get suggestedReviewNotes => '''
+${AppProductInfo.appCapabilityDisclosure}
+
+No login is required. Saved profiles are stored locally with SharedPreferences.
+Ads may appear (AdMob and related networks). Privacy policy: ${privacyPolicyUrl.isEmpty ? '[set privacyPolicyUrl before submit]' : privacyPolicyUrl}
+Support: ${supportUrl.isEmpty ? '[set supportUrl before submit]' : supportUrl}
+''';
 }

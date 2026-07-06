@@ -8,7 +8,7 @@ import '../app_messenger.dart';
 import '../services/ads_actions.dart';
 import '../config/app_product_info.dart';
 import '../screens/connection_profiles_screen.dart';
-import '../screens/sockslite_guide_screen.dart';
+import '../screens/connection_guide_screen.dart';
 import '../services/settings_persistence.dart';
 import '../theme/app_colors.dart';
 import '../util/push_after_dialog.dart';
@@ -73,7 +73,17 @@ Future<void> showAjustesDialog(BuildContext context) {
       return const _AjustesBody();
     },
     transitionBuilder: (context, animation, secondaryAnimation, child) {
-      return FadeTransition(opacity: animation, child: child);
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+      );
+      return SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.12),
+          end: Offset.zero,
+        ).animate(curved),
+        child: FadeTransition(opacity: animation, child: child),
+      );
     },
   );
 }
@@ -254,107 +264,111 @@ class _AjustesBodyState extends State<_AjustesBody> {
 
   @override
   Widget build(BuildContext context) {
-    const labelsLeft = [
+    const allLabels = [
       'FORWARD UDP',
-      'TUN HEV-SOCKS5',
-      'IPV6 ROUTES',
-      'HIDE LOG',
-      'DARK MODE',
-      'LIMIT THREADS',
-    ];
-    const labelsRight = [
       'SSH COMPRESSION',
+      'TUN HEV-SOCKS5',
       'TCP DELAY',
+      'IPV6 ROUTES',
       'WAKELOCK',
+      'HIDE LOG',
       'CLEAR LOG',
+      'DARK MODE',
       'SPEED METER',
+      'LIMIT THREADS',
       'DNS',
+      'PINGER',
     ];
 
-    return Center(
+    return Align(
+      alignment: Alignment.bottomCenter,
       child: Material(
         color: Colors.transparent,
         child: Container(
-          width: MediaQuery.sizeOf(context).width * 0.94,
-          height: math.min(720, MediaQuery.sizeOf(context).height * 0.86),
-          constraints: const BoxConstraints(maxWidth: 440),
+          width: double.infinity,
+          height: math.min(760, MediaQuery.sizeOf(context).height * 0.92),
           decoration: BoxDecoration(
-            color: AppColors.modalGrey.withValues(alpha: 0.95),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.black45, width: 1.5),
+            color: AppColors.scaffoldBlack,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border.all(color: AppColors.modalBorder, width: 1.2),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const SizedBox(height: 10),
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 4, 8),
+                padding: const EdgeInsets.fromLTRB(18, 12, 8, 8),
                 child: Row(
                   children: [
                     Expanded(
                       child: Text(
-                        'SETTINGS',
-                        style: GoogleFonts.fredoka(
+                        'Preferences',
+                        style: GoogleFonts.dmSans(
                           color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 20,
                         ),
                       ),
                     ),
                     IconButton(
                       onPressed: () => popAfterInterstitial(context),
-                      icon: const Icon(
-                        Icons.close,
-                        color: Colors.redAccent,
-                        size: 28,
-                      ),
+                      icon: const Icon(Icons.close_rounded, color: Colors.white54),
                     ),
                   ],
                 ),
               ),
-              const Divider(height: 1, color: Colors.black26),
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.toggleTileBg,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.toggleTileBorder),
+                ),
+                child: Text(
+                  AppProductInfo.settingsReality,
+                  style: GoogleFonts.dmSans(
+                    color: Colors.white70,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 11,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                   child: Column(
                     children: [
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        margin: const EdgeInsets.only(bottom: 12),
-                        decoration: BoxDecoration(
-                          color: Colors.black26,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.white12),
-                        ),
-                        child: Text(
-                          AppProductInfo.settingsReality,
-                          style: GoogleFonts.nunito(
-                            color: Colors.white70,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 11,
-                            height: 1.4,
-                          ),
-                        ),
-                      ),
                       _HubLinkCard(
                         icon: Icons.menu_book_outlined,
-                        title: 'Sockslite guide',
-                        subtitle: 'VPN & proxy reference (no tunnel)',
+                        title: 'Connection guide',
+                        subtitle: 'SSH, VPN & proxy reference',
                         onTap: () {
                           runAfterRewarded(() {
                             if (!context.mounted) return;
                             pushAfterClosingDialog(
                               context,
-                              const SocksliteGuideScreen(),
+                              const ConnectionGuideScreen(),
                             );
                           });
                         },
                       ),
-                      const SizedBox(height: 8),
                       _HubLinkCard(
                         icon: Icons.folder_special_outlined,
-                        title: 'Saved connection profiles',
-                        subtitle: 'For your VPN or proxy client (local only)',
+                        title: 'Saved profiles',
+                        subtitle: 'Local hosts and ports',
                         onTap: () {
                           runAfterInterstitial(() {
                             if (!context.mounted) return;
@@ -365,95 +379,43 @@ class _AjustesBodyState extends State<_AjustesBody> {
                           });
                         },
                       ),
-                      const SizedBox(height: 12),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              children: labelsLeft
-                                  .map(
-                                    (l) => _ToggleRow(
-                                      label: l,
-                                      value: _toggles[l] ?? false,
-                                      isDns: false,
-                                      onHelp: () => _showHelp(l),
-                                      onChanged: (v) => _setToggle(l, v),
-                                    ),
-                                  )
-                                  .toList(),
-                            ),
+                      const SizedBox(height: 8),
+                      for (final l in allLabels)
+                        l == 'DNS'
+                            ? _ToggleRow(
+                                label: l,
+                                value: false,
+                                isDns: true,
+                                dnsSubtitle: _dnsSubtitle,
+                                onHelp: () => _showHelp('DNS'),
+                                onDnsTap: () => unawaited(_openDnsEditor()),
+                                onChanged: (_) {},
+                              )
+                            : _ToggleRow(
+                                label: l,
+                                value: _toggles[l] ?? false,
+                                isDns: false,
+                                onHelp: () => _showHelp(l),
+                                onChanged: (v) => _setToggle(l, v),
+                              ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: () {
+                            runAfterRewarded(() {
+                              if (!mounted) return;
+                              unawaited(_redefinir());
+                            });
+                          },
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.accentBlue,
+                            side: const BorderSide(color: AppColors.accentBlue),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              children: labelsRight
-                                  .map(
-                                    (l) => l == 'DNS'
-                                        ? _ToggleRow(
-                                            label: l,
-                                            value: false,
-                                            isDns: true,
-                                            dnsSubtitle: _dnsSubtitle,
-                                            onHelp: () => _showHelp('DNS'),
-                                            onDnsTap: () =>
-                                                unawaited(_openDnsEditor()),
-                                            onChanged: (_) {},
-                                          )
-                                        : _ToggleRow(
-                                            label: l,
-                                            value: _toggles[l] ?? false,
-                                            isDns: false,
-                                            onHelp: () => _showHelp(l),
-                                            onChanged: (v) => _setToggle(l, v),
-                                          ),
-                                  )
-                                  .toList(),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      _ToggleRow(
-                        label: 'PINGER',
-                        value: _toggles['PINGER'] ?? false,
-                        isDns: false,
-                        onHelp: () => _showHelp('PINGER'),
-                        onChanged: (v) => _setToggle('PINGER', v),
-                      ),
-                      const SizedBox(height: 14),
-                      Center(
-                        child: Material(
-                          color: AppColors.toggleTileBg,
-                          borderRadius: BorderRadius.circular(12),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(12),
-                            onTap: () {
-                              runAfterRewarded(() {
-                                if (!mounted) return;
-                                unawaited(_redefinir());
-                              });
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 32,
-                                vertical: 12,
-                              ),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: AppColors.toggleTileBorder,
-                                ),
-                              ),
-                              child: Text(
-                                'RESET',
-                                style: GoogleFonts.nunito(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 14,
-                                ),
-                              ),
-                            ),
+                          child: Text(
+                            'Reset to defaults',
+                            style: GoogleFonts.dmSans(fontWeight: FontWeight.w700),
                           ),
                         ),
                       ),
@@ -506,19 +468,19 @@ class _HubLinkCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: GoogleFonts.nunito(
+                      style: GoogleFonts.dmSans(
                         color: Colors.white,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         fontSize: 14,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: GoogleFonts.nunito(
+                      style: GoogleFonts.dmSans(
                         color: Colors.white60,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        fontSize: 11,
                         height: 1.25,
                       ),
                     ),
@@ -594,10 +556,10 @@ class _ToggleRow extends StatelessWidget {
                     softWrap: true,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.nunito(
+                    style: GoogleFonts.dmSans(
                       color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
                       height: 1.15,
                     ),
                   ),
@@ -607,10 +569,10 @@ class _ToggleRow extends StatelessWidget {
                       dnsSubtitle!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.nunito(
+                      style: GoogleFonts.dmSans(
                         color: Colors.white54,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 9,
+                        fontWeight: FontWeight.w500,
+                        fontSize: 10,
                       ),
                     ),
                   ],

@@ -12,7 +12,7 @@ import '../config/store_metadata.dart';
 import '../theme/app_colors.dart';
 import 'home_screen.dart';
 
-/// First-run legal conduct screen (scrollable card + decline / accept).
+/// Legal disclosure with hero header and stacked actions.
 class LegalNoticeScreen extends StatelessWidget {
   const LegalNoticeScreen({super.key});
 
@@ -45,31 +45,12 @@ class LegalNoticeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final titleStyle = GoogleFonts.fredoka(
-      fontWeight: FontWeight.w700,
-      fontSize: 16,
-      color: Colors.white,
-      height: 1.35,
+    final bodyStyle = GoogleFonts.dmSans(
+      fontWeight: FontWeight.w500,
+      fontSize: 13,
+      color: Colors.white.withValues(alpha: 0.92),
+      height: 1.5,
     );
-    final subHeaderStyle = GoogleFonts.fredoka(
-      fontWeight: FontWeight.w700,
-      fontSize: 14,
-      color: Colors.white,
-      height: 1.35,
-    );
-    final bodyStyle = GoogleFonts.fredoka(
-      fontWeight: FontWeight.w600,
-      fontSize: 12.5,
-      color: Colors.white,
-      height: 1.45,
-    );
-    final mutedStyle = GoogleFonts.fredoka(
-      fontWeight: FontWeight.w600,
-      fontSize: 12,
-      color: Colors.white70,
-      height: 1.45,
-    );
-
     final termsUri = StoreMetadata.termsOfUseUri();
     final privacyUri = StoreMetadata.privacyPolicyUri();
 
@@ -77,179 +58,182 @@ class LegalNoticeScreen extends StatelessWidget {
       backgroundColor: AppColors.scaffoldBlack,
       body: SafeArea(
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [AppColors.splashBlue, AppColors.navBlueBottom],
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.gavel_rounded,
+                          color: Colors.white,
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Legal conduct',
+                          style: GoogleFonts.dmSans(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 20,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Review before using ${AppProductInfo.name}.',
+                    style: GoogleFonts.dmSans(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+            ),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
-                child: Center(
-                  child: Container(
-                    constraints: const BoxConstraints(maxWidth: 420),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF121212),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: AppColors.modalBorder,
-                        width: 1.2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.modalBorder.withValues(alpha: 0.25),
-                          blurRadius: 12,
-                          spreadRadius: 0,
-                        ),
-                      ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _LegalBlock(
+                      title: 'What this app does',
+                      body: AppProductInfo.appCapabilityDisclosure,
+                      style: bodyStyle,
                     ),
-                    padding: const EdgeInsets.fromLTRB(18, 22, 18, 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text('REQUIRED LEGAL CONDUCT', style: titleStyle),
-                        const SizedBox(height: 16),
-                        Text('LEGAL USE DISCLOSURE', style: subHeaderStyle),
-                        const SizedBox(height: 14),
-                        Text(
-                          'The app is still under development and will be '
-                          'more powerful soon.',
-                          style: mutedStyle,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'This app is intended for lawful everyday privacy, '
-                          'personal network awareness, connection organization, '
-                          'public Wi-Fi safety, and session monitoring.',
-                          style: bodyStyle,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Users must use this app only in compliance with '
-                          'applicable laws, platform rules, service provider '
-                          'terms, and any agreements that apply to their network '
-                          'or online activity.',
-                          style: bodyStyle,
-                        ),
-                        const SizedBox(height: 14),
-                        Text(
-                          'DO NOT CONFUSE PRIVACY WITH IMPUNITY.',
-                          style: bodyStyle,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Any illegal, harmful, abusive, or unauthorized '
-                          'activity is strictly prohibited.',
-                          style: bodyStyle,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'SERIOUS CRIMINAL ACTIVITY, INCLUDING CHILD '
-                          'EXPLOITATION, TERRORISM, DRUG TRAFFICKING, FRAUD, '
-                          'UNAUTHORIZED ACCESS, CYBER ATTACKS, HARASSMENT, OR '
-                          'ANY OTHER ILLEGAL ACTIVITY, IS NOT ACCEPTABLE.',
-                          style: bodyStyle,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Users remain fully responsible for their actions '
-                          'and may be held accountable by competent authorities '
-                          'where applicable.',
-                          style: bodyStyle,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'The company may cooperate with law enforcement, '
-                          'regulators, platform providers, or other authorized '
-                          'parties when required or permitted by law.',
-                          style: bodyStyle,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'By using this app, you agree to use it responsibly, '
-                          'legally, and in accordance with all applicable rules '
-                          'and obligations.',
-                          style: bodyStyle,
-                        ),
-                        const SizedBox(height: 14),
-                        Text(
-                          'IF YOU USE THIS APP LAWFULLY AND RESPONSIBLY, YOU '
-                          'HAVE NOTHING TO WORRY ABOUT.',
-                          style: bodyStyle,
-                        ),
-                        if (termsUri != null || privacyUri != null) ...[
-                          const SizedBox(height: 18),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            alignment: WrapAlignment.start,
-                            children: [
-                              if (termsUri != null)
-                                OutlinedButton(
-                                  onPressed: () => unawaited(
-                                    _openIfPresent(context, termsUri),
-                                  ),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: Colors.white,
-                                    side: const BorderSide(
-                                      color: Colors.white38,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    'Terms of use',
-                                    style: GoogleFonts.nunito(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 12,
-                                    ),
-                                  ),
+                    _LegalBlock(
+                      title: 'Lawful use only',
+                      body:
+                          'This app is intended for lawful privacy, personal network '
+                          'awareness, organizing connection profile notes, and '
+                          'educational reference.',
+                      style: bodyStyle,
+                    ),
+                    _LegalBlock(
+                      title: 'Your responsibility',
+                      body:
+                          'Use this app only in compliance with applicable laws, platform '
+                          'rules, service provider terms, and any agreements that apply to '
+                          'your network or online activity.',
+                      style: bodyStyle,
+                    ),
+                    _LegalBlock(
+                      title: 'Prohibited activity',
+                      body:
+                          'Illegal, harmful, abusive, or unauthorized activity is strictly '
+                          'prohibited—including child exploitation, terrorism, fraud, '
+                          'unauthorized access, cyber attacks, harassment, or any other '
+                          'illegal conduct.',
+                      style: bodyStyle,
+                    ),
+                    _LegalBlock(
+                      title: 'Cooperation & consent',
+                      body:
+                          'The company may cooperate with law enforcement or regulators when '
+                          'required or permitted by law. By continuing, you agree to use this '
+                          'app responsibly and legally.',
+                      style: bodyStyle,
+                    ),
+                    if (termsUri != null || privacyUri != null) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (termsUri != null)
+                            OutlinedButton(
+                              onPressed: () =>
+                                  unawaited(_openIfPresent(context, termsUri)),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.accentBlue,
+                                side: const BorderSide(
+                                  color: AppColors.accentBlue,
                                 ),
-                              if (privacyUri != null)
-                                OutlinedButton(
-                                  onPressed: () => unawaited(
-                                    _openIfPresent(context, privacyUri),
-                                  ),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: Colors.white,
-                                    side: const BorderSide(
-                                      color: Colors.white38,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    'Privacy policy',
-                                    style: GoogleFonts.nunito(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 12,
-                                    ),
-                                  ),
+                              ),
+                              child: const Text('Terms of use'),
+                            ),
+                          if (privacyUri != null)
+                            OutlinedButton(
+                              onPressed: () => unawaited(
+                                _openIfPresent(context, privacyUri),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.accentBlue,
+                                side: const BorderSide(
+                                  color: AppColors.accentBlue,
                                 ),
-                            ],
-                          ),
+                              ),
+                              child: const Text('Privacy policy'),
+                            ),
                         ],
-                      ],
-                    ),
-                  ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-              child: Row(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: _FootButton(
-                      label: 'I DECLINE',
-                      color: const Color(0xFF58181F),
-                      onPressed: () {
-                        AppMessenger.show(
-                          'You must accept the terms above to use '
-                          '${AppProductInfo.name}. You can leave the app using '
-                          'the system app switcher.',
-                        );
-                      },
+                  OutlinedButton(
+                    onPressed: () {
+                      AppMessenger.show(
+                        'You must accept the terms above to use '
+                        '${AppProductInfo.name}.',
+                      );
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white70,
+                      side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: Text(
+                      'I decline',
+                      style: GoogleFonts.dmSans(fontWeight: FontWeight.w700),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _FootButton(
-                      label: 'I ACCEPT THE TERMS',
-                      color: const Color(0xFF1E5622),
-                      onPressed: () => unawaited(_accept(context)),
+                  const SizedBox(height: 8),
+                  FilledButton(
+                    onPressed: () => unawaited(_accept(context)),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.accentBlue,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: Text(
+                      'I accept and continue',
+                      style: GoogleFonts.dmSans(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                      ),
                     ),
                   ),
                 ],
@@ -262,38 +246,43 @@ class LegalNoticeScreen extends StatelessWidget {
   }
 }
 
-class _FootButton extends StatelessWidget {
-  const _FootButton({
-    required this.label,
-    required this.color,
-    required this.onPressed,
+class _LegalBlock extends StatelessWidget {
+  const _LegalBlock({
+    required this.title,
+    required this.body,
+    required this.style,
   });
 
-  final String label;
-  final Color color;
-  final VoidCallback onPressed;
+  final String title;
+  final String body;
+  final TextStyle style;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: color,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onPressed,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          child: Center(
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.nunito(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-                fontSize: 11,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.cardGrey,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.white10),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: GoogleFonts.dmSans(
+                color: AppColors.accentBlue,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
               ),
             ),
-          ),
+            const SizedBox(height: 8),
+            Text(body, style: style),
+          ],
         ),
       ),
     );

@@ -6,11 +6,12 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_messenger.dart';
+import '../config/app_product_info.dart';
 import '../services/ads_actions.dart';
 import '../services/settings_persistence.dart';
 import '../theme/app_colors.dart';
 import 'connection_profiles_screen.dart';
-import 'sockslite_guide_screen.dart';
+import 'connection_guide_screen.dart';
 import '../widgets/ajustes_dialog.dart';
 import '../widgets/banner_ad_slot.dart';
 import '../widgets/ferramentas_dialog.dart';
@@ -18,7 +19,7 @@ import '../widgets/network_stats_bar.dart';
 import '../widgets/registro_dialog.dart';
 import '../widgets/selection_card.dart';
 
-/// Main Sockslite Pro UI (dark theme, power ring, cards, custom bottom bar).
+/// Dashboard-style home: drawer shortcuts, session card, flat bottom nav.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -40,10 +41,9 @@ String _formatRemainingConnection(int seconds) {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _navIndex = -1;
+  int _navIndex = 0;
   bool _vpnOn = false;
 
-  /// Seconds left on the plan; decrements once per second while UI "connected."
   int _remainingSeconds = SettingsPersistence.defaultConnectionRemainingSeconds;
   Timer? _connectionTicker;
   Timer? _statsTicker;
@@ -84,8 +84,6 @@ class _HomeScreenState extends State<HomeScreen> {
     _syncStatsTicker();
   }
 
-  /// UI-only session counters while “connected”; not real interface traffic.
-  /// [SettingsPersistence.serverProfileRandom] uses wider jumps; [serverProfileAuto] is steadier.
   void _syncStatsTicker() {
     _statsTicker?.cancel();
     _statsTicker = null;
@@ -146,18 +144,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _addRemainingTime() async {
-    const bonus = 3600; // +1 hour (UI)
+    const bonus = 3600;
     setState(() => _remainingSeconds += bonus);
     await _persistRemainingSeconds();
     if (!mounted) return;
     if (_vpnOn && _connectionTicker == null) {
       _syncConnectionTicker();
     }
-    AppMessenger.show('Added 1 hour to remaining connection time (UI).');
+    AppMessenger.show('Added 1 hour to demo timer (UI only).');
   }
 
   void _clearNavHighlight() {
-    if (mounted) setState(() => _navIndex = -1);
+    if (mounted) setState(() => _navIndex = 0);
   }
 
   Future<void> _refreshServers() async {
@@ -170,15 +168,10 @@ class _HomeScreenState extends State<HomeScreen> {
     AppMessenger.show('Server list refreshed.');
   }
 
-  Future<void> _runServerRefreshNav() async {
-    await _refreshServers();
-    _clearNavHighlight();
-  }
-
-  void _openSocksliteGuide() {
+  void _openConnectionGuide() {
     if (!mounted) return;
     Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => const SocksliteGuideScreen()),
+      MaterialPageRoute<void>(builder: (_) => const ConnectionGuideScreen()),
     );
   }
 
@@ -191,11 +184,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _onNavTap(int index) {
-    if (!mounted) return;
-    _onNavTapImpl(index);
-  }
-
   void _toggleConnection() {
     final next = !_vpnOn;
     setState(() => _vpnOn = next);
@@ -203,261 +191,169 @@ class _HomeScreenState extends State<HomeScreen> {
     _syncConnectionTicker();
     _syncStatsTicker();
     AppMessenger.show(
-      next
-          ? 'On (UI only). Does not create an iOS VPN profile or route traffic.'
-          : 'Off (UI).',
+      next ? AppProductInfo.previewOnMessage : AppProductInfo.previewOffMessage,
     );
   }
 
-  void _onNavTapImpl(int index) {
-    if (index == 2) {
-      if (_vpnOn) {
-        runAfterRewarded(() {
-          if (!mounted) return;
-          _toggleConnection();
-        });
-      } else {
+  void _onConnectTap() {
+    if (_vpnOn) {
+      runAfterRewarded(() {
+        if (!mounted) return;
         _toggleConnection();
-      }
-      return;
+      });
+    } else {
+      _toggleConnection();
     }
+  }
 
+  void _onNavTap(int index) {
+    if (!mounted) return;
     setState(() => _navIndex = index);
     switch (index) {
       case 0:
-        runAfterRewarded(() {
-          if (!mounted) return;
-          showAjustesDialog(context).whenComplete(_clearNavHighlight);
-        });
         break;
       case 1:
-        runAfterRewarded(() {
-          if (!mounted) return;
-          showRegistroDialog(context).whenComplete(_clearNavHighlight);
-        });
+        showAjustesDialog(context).whenComplete(_clearNavHighlight);
+        break;
+      case 2:
+        showRegistroDialog(context).whenComplete(_clearNavHighlight);
         break;
       case 3:
-        runAfterInterstitial(() {
-          if (!mounted) return;
-          unawaited(_runServerRefreshNav());
-        });
-        break;
-      case 4:
-        runAfterInterstitial(() {
-          if (!mounted) return;
-          showFerramentasDialog(context).whenComplete(_clearNavHighlight);
-        });
+        showFerramentasDialog(context).whenComplete(_clearNavHighlight);
         break;
     }
+  }
+
+  Future<void> _selectServerProfile(String profile, String message) async {
+    runAfterInterstitial(() async {
+      if (!mounted) return;
+      await SettingsPersistence.saveServerProfile(profile);
+      setState(() => _serverProfile = profile);
+      if (_vpnOn) _syncStatsTicker();
+      AppMessenger.show(message);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final topInset = MediaQuery.paddingOf(context).top;
+    final timeLabel = _formatRemainingConnection(_remainingSeconds);
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBlack,
-      // Do not let the scrollable body sit under the bar: it can steal taps
-      // from the center "start" (foguete) control on iOS.
-      extendBody: false,
+      drawer: _AppDrawer(
+        onGuide: () => runAfterRewarded(_openConnectionGuide),
+        onProfiles: () => runAfterInterstitial(_openSavedProfiles),
+        onRefresh: () => runAfterInterstitial(() => unawaited(_refreshServers())),
+      ),
       body: Column(
         children: [
-          _HeaderBar(
-            connectionTimeText:
-                '${_formatRemainingConnection(_remainingSeconds)} REMAINING CONNECTION TIME',
-            onAdd: () {
-              if (!mounted) return;
-              runAfterRewarded(() {
-                if (!mounted) return;
-                unawaited(_addRemainingTime());
-              });
-            },
-          ),
+          _DashboardHeader(topInset: topInset),
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-              child: Column(
-                children: [
-                  const SizedBox(height: 8),
-                  _SocksliteHubRow(
-                    onGuide: () => runAfterRewarded(_openSocksliteGuide),
-                    onProfiles: () => runAfterInterstitial(_openSavedProfiles),
-                  ),
-                  const SizedBox(height: 14),
-                  _PowerRing(active: _vpnOn, onTap: () => _onNavTap(2)),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 260),
-                    curve: Curves.easeInOut,
-                    alignment: Alignment.topCenter,
-                    child: _vpnOn
-                        ? Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const SizedBox(height: 16),
-                              NetworkStatsBar(
-                                uploadBytes: _uploadBytes,
-                                downloadBytes: _downloadBytes,
-                              ),
-                              const SizedBox(height: 22),
-                            ],
-                          )
-                        : const SizedBox(height: 22),
-                  ),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.accentBlue, AppColors.navBlueBottom],
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.accentBlue.withValues(alpha: 0.35),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Text(
-                      'SOCKSLITE PRO',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.nunito(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 18,
-                        letterSpacing: 2,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.cardGrey,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white12),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              _vpnOn ? Icons.link : Icons.link_off,
-                              color: _vpnOn
-                                  ? AppColors.toggleGreen
-                                  : Colors.white54,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                _vpnOn
-                                    ? 'Session active (Thank you for using sockslite_pro)'
-                                    : 'Disconnected',
-                                style: GoogleFonts.nunito(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Active profile: Default profile • START = local preview only. '
-                          'Session and "connect" are in-app only.',
-                          style: GoogleFonts.nunito(
-                            color: Colors.white60,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 11,
-                            height: 1.35,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              children: [
+                _TimeBalanceCard(
+                  timeLabel: timeLabel,
+                  onExtend: () {
+                    runAfterRewarded(() {
+                      if (!mounted) return;
+                      unawaited(_addRemainingTime());
+                    });
+                  },
+                ),
+                const SizedBox(height: 14),
+                _SessionStatusCard(
+                  active: _vpnOn,
+                  onConnectTap: _onConnectTap,
+                ),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeInOut,
+                  alignment: Alignment.topCenter,
+                  child: _vpnOn
+                      ? Padding(
+                          padding: const EdgeInsets.only(top: 14),
+                          child: NetworkStatsBar(
+                            uploadBytes: _uploadBytes,
+                            downloadBytes: _downloadBytes,
                           ),
-                        ),
-                      ],
-                    ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  'ROUTING PRESET',
+                  style: GoogleFonts.dmSans(
+                    color: Colors.white54,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11,
+                    letterSpacing: 1.4,
                   ),
-                  const SizedBox(height: 22),
-                  SelectionCard(
-                    title: 'RANDOM SERVER',
-                    subtitle: 'BUSIER DEMO STATS (UI)',
-                    selected:
-                        _serverProfile ==
-                        SettingsPersistence.serverProfileRandom,
-                    onTap: () {
-                      runAfterInterstitial(() {
-                        if (!mounted) return;
-                        unawaited(
-                          SettingsPersistence.saveServerProfile(
-                            SettingsPersistence.serverProfileRandom,
-                          ),
-                        );
-                        setState(
-                          () => _serverProfile =
-                              SettingsPersistence.serverProfileRandom,
-                        );
-                        if (_vpnOn) _syncStatsTicker();
-                        AppMessenger.show(
-                          'Saved: random preset — demo stats jump more while '
-                          'connected (UI only, not a real server).',
-                        );
-                      });
-                    },
-                    leading: _CircleIcon(
-                      color: AppColors.pinkIconBg,
-                      child: Icon(Icons.shuffle, color: Colors.white, size: 26),
-                    ),
+                ),
+                const SizedBox(height: 10),
+                _PresetSegment(
+                  randomSelected:
+                      _serverProfile == SettingsPersistence.serverProfileRandom,
+                  autoSelected:
+                      _serverProfile == SettingsPersistence.serverProfileAuto,
+                  onRandom: () => _selectServerProfile(
+                    SettingsPersistence.serverProfileRandom,
+                    'Saved: random preset — demo stats jump more while '
+                        'connected (UI only, not a real server).',
                   ),
-                  SelectionCard(
-                    title: 'AUTOMATIC',
-                    subtitle: 'CALMER DEMO STATS (UI)',
-                    selected:
-                        _serverProfile == SettingsPersistence.serverProfileAuto,
-                    onTap: () {
-                      runAfterInterstitial(() {
-                        if (!mounted) return;
-                        unawaited(
-                          SettingsPersistence.saveServerProfile(
-                            SettingsPersistence.serverProfileAuto,
-                          ),
-                        );
-                        setState(
-                          () => _serverProfile =
-                              SettingsPersistence.serverProfileAuto,
-                        );
-                        if (_vpnOn) _syncStatsTicker();
-                        AppMessenger.show(
-                          'Saved: automatic preset — demo stats stay steadier while '
-                          'connected (UI only, not protocol routing).',
-                        );
-                      });
-                    },
-                    leading: _SquareIcon(
-                      color: AppColors.yellowIconBg,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.bolt, color: Colors.white, size: 18),
-                          Text(
-                            'AUTO',
-                            style: GoogleFonts.nunito(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 8,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  onAuto: () => _selectServerProfile(
+                    SettingsPersistence.serverProfileAuto,
+                    'Saved: automatic preset — demo stats stay steadier while '
+                        'connected (UI only, not protocol routing).',
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 18),
+                _InfoPanel(active: _vpnOn),
+                const SizedBox(height: 18),
+                Text(
+                  'WORKSPACE',
+                  style: GoogleFonts.dmSans(
+                    color: Colors.white54,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11,
+                    letterSpacing: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SelectionCard(
+                  title: 'SSH connection guide',
+                  subtitle: 'Learn VPN, proxy, and SSH basics',
+                  selected: false,
+                  onTap: () => runAfterRewarded(_openConnectionGuide),
+                  leading: _LeadingBadge(
+                    color: AppColors.accentBlue,
+                    icon: Icons.terminal_rounded,
+                  ),
+                ),
+                SelectionCard(
+                  title: 'Saved profiles',
+                  subtitle: 'Hosts and ports stored on this device',
+                  selected: false,
+                  onTap: () => runAfterInterstitial(_openSavedProfiles),
+                  leading: _LeadingBadge(
+                    color: AppColors.primaryGreen,
+                    icon: Icons.storage_rounded,
+                  ),
+                ),
+                SelectionCard(
+                  title: 'Refresh server list',
+                  subtitle: 'Update local demo server cache',
+                  selected: false,
+                  onTap: () => runAfterInterstitial(
+                    () => unawaited(_refreshServers()),
+                  ),
+                  leading: _LeadingBadge(
+                    color: AppColors.navBlueTop,
+                    icon: Icons.refresh_rounded,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -466,162 +362,69 @@ class _HomeScreenState extends State<HomeScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const BannerAdSlot(),
-          _BottomDock(
-            bottomInset: bottomInset,
-            selectedIndex: _navIndex,
-            rocketActive: _vpnOn,
-            onTap: _onNavTap,
-          ),
+          _FlatNavBar(selectedIndex: _navIndex, onTap: _onNavTap),
         ],
       ),
     );
   }
 }
 
-class _SocksliteHubRow extends StatelessWidget {
-  const _SocksliteHubRow({required this.onGuide, required this.onProfiles});
+class _DashboardHeader extends StatelessWidget {
+  const _DashboardHeader({required this.topInset});
 
-  final VoidCallback onGuide;
-  final VoidCallback onProfiles;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _HubChip(
-            icon: Icons.menu_book_outlined,
-            label: 'Sockslite guide',
-            onTap: onGuide,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _HubChip(
-            icon: Icons.folder_special_outlined,
-            label: 'Saved profiles',
-            onTap: onProfiles,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _HubChip extends StatelessWidget {
-  const _HubChip({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.toggleTileBg,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.toggleTileBorder),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: AppColors.accentBlue, size: 22),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.nunito(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 11,
-                  height: 1.15,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HeaderBar extends StatelessWidget {
-  const _HeaderBar({required this.connectionTimeText, required this.onAdd});
-
-  final String connectionTimeText;
-  final VoidCallback onAdd;
+  final double topInset;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.only(
-        top: MediaQuery.paddingOf(context).top + 6,
-        left: 12,
-        right: 12,
-        bottom: 10,
-      ),
+      padding: EdgeInsets.fromLTRB(8, topInset + 4, 16, 14),
       decoration: const BoxDecoration(
-        color: AppColors.headerBar,
-        boxShadow: [
-          BoxShadow(color: Colors.black54, blurRadius: 6, offset: Offset(0, 2)),
-        ],
+        gradient: LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [AppColors.navBlueBottom, AppColors.accentBlue],
+        ),
       ),
       child: Row(
         children: [
-          Container(
-            width: 14,
-            height: 14,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white54, width: 2),
+          Builder(
+            builder: (ctx) => IconButton(
+              onPressed: () => Scaffold.of(ctx).openDrawer(),
+              icon: const Icon(Icons.menu_rounded, color: Colors.white),
             ),
           ),
-          const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              connectionTimeText,
-              style: GoogleFonts.nunito(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-                fontSize: 11,
-                letterSpacing: 0.2,
-              ),
-            ),
-          ),
-          Material(
-            color: AppColors.accentBlue,
-            borderRadius: BorderRadius.circular(8),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(8),
-              onTap: onAdd,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                child: Text(
-                  '+ADD',
-                  style: GoogleFonts.nunito(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  AppProductInfo.brandShort,
+                  style: GoogleFonts.dmSans(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
+                    fontSize: 17,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+                Text(
+                  '${AppProductInfo.brandTagline} workspace',
+                  style: GoogleFonts.dmSans(
+                    color: Colors.white.withValues(alpha: 0.82),
+                    fontWeight: FontWeight.w500,
                     fontSize: 12,
                   ),
                 ),
-              ),
+              ],
+            ),
+          ),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.asset(
+              'assets/app_icon.png',
+              width: 42,
+              height: 42,
+              fit: BoxFit.cover,
             ),
           ),
         ],
@@ -630,278 +433,589 @@ class _HeaderBar extends StatelessWidget {
   }
 }
 
-class _PowerRing extends StatelessWidget {
-  const _PowerRing({required this.active, required this.onTap});
+class _SessionStatusCard extends StatelessWidget {
+  const _SessionStatusCard({
+    required this.active,
+    required this.onConnectTap,
+  });
+
+  final bool active;
+  final VoidCallback onConnectTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = active ? AppColors.toggleGreen : AppColors.accentBlue;
+    final borderColors = active
+        ? [AppColors.toggleGreen, AppColors.primaryGreen]
+        : [AppColors.accentBlue, AppColors.navBlueBottom];
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: borderColors,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: active ? 0.35 : 0.28),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(2),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+        decoration: BoxDecoration(
+          color: AppColors.cardGrey,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        accent.withValues(alpha: 0.28),
+                        accent.withValues(alpha: 0.12),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: accent.withValues(alpha: 0.45)),
+                  ),
+                  child: Icon(
+                    active ? Icons.play_circle_filled_rounded : Icons.play_circle_outline_rounded,
+                    color: accent,
+                    size: 32,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          'SESSION PREVIEW',
+                          style: GoogleFonts.dmSans(
+                            color: accent,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 9,
+                            letterSpacing: 1.1,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        active ? 'Preview active' : 'Preview off',
+                        style: GoogleFonts.dmSans(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 20,
+                          height: 1.1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (!active) ...[
+              const SizedBox(height: 12),
+              Text(
+                'Start preview to explore the in-app',
+                style: GoogleFonts.dmSans(
+                  color: Colors.white60,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 13,
+                  height: 1.35,
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            _PreviewActionButton(active: active, onTap: onConnectTap),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PreviewActionButton extends StatelessWidget {
+  const _PreviewActionButton({
+    required this.active,
+    required this.onTap,
+  });
 
   final bool active;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final size = math.min(MediaQuery.sizeOf(context).width * 0.42, 200.0);
-    final accent = active ? AppColors.toggleGreen : AppColors.accentBlue;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 280),
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: accent.withValues(alpha: active ? 0.5 : 0.22),
-              blurRadius: active ? 28 : 18,
-              spreadRadius: active ? 2 : 0,
-            ),
-          ],
-        ),
-        child: Container(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: accent, width: 3),
-            color: AppColors.scaffoldBlack,
-          ),
-          child: Icon(
-            Icons.power_settings_new,
-            size: size * 0.38,
-            color: Colors.white,
-          ),
-        ),
-      ),
-    );
-  }
-}
+    final gradient = active
+        ? const LinearGradient(
+            colors: [AppColors.toggleGreen, AppColors.primaryGreen],
+          )
+        : const LinearGradient(
+            colors: [AppColors.accentBlue, AppColors.navBlueBottom],
+          );
+    final shadowColor =
+        active ? AppColors.toggleGreen : AppColors.accentBlue;
 
-class _CircleIcon extends StatelessWidget {
-  const _CircleIcon({required this.color, required this.child});
-
-  final Color color;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 48,
-      height: 48,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      child: Center(child: child),
-    );
-  }
-}
-
-class _SquareIcon extends StatelessWidget {
-  const _SquareIcon({required this.color, required this.child});
-
-  final Color color;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 48,
-      height: 48,
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(10),
+        gradient: gradient,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: shadowColor.withValues(alpha: 0.45),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
-      child: Center(child: child),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  active ? Icons.stop_circle_rounded : Icons.play_arrow_rounded,
+                  color: Colors.white,
+                  size: 26,
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  active ? 'End preview' : 'Start preview',
+                  style: GoogleFonts.dmSans(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 17,
+                    letterSpacing: 0.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
 
-class _BottomDock extends StatelessWidget {
-  const _BottomDock({
-    required this.bottomInset,
-    required this.selectedIndex,
-    required this.rocketActive,
+class _TimeBalanceCard extends StatelessWidget {
+  const _TimeBalanceCard({
+    required this.timeLabel,
+    required this.onExtend,
+  });
+
+  final String timeLabel;
+  final VoidCallback onExtend;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: AppColors.toggleTileBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.toggleTileBorder),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.schedule_rounded, color: AppColors.accentBlue, size: 26),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'timer (UI)',
+                  style: GoogleFonts.dmSans(
+                    color: Colors.white70,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 11,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  timeLabel,
+                  style: GoogleFonts.robotoMono(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 22,
+                    letterSpacing: 1,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          TextButton.icon(
+            onPressed: onExtend,
+            icon: const Icon(Icons.add_circle_outline, size: 18),
+            label: Text(
+              '+1 hr',
+              style: GoogleFonts.dmSans(fontWeight: FontWeight.w700),
+            ),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.accentBlue,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PresetSegment extends StatelessWidget {
+  const _PresetSegment({
+    required this.randomSelected,
+    required this.autoSelected,
+    required this.onRandom,
+    required this.onAuto,
+  });
+
+  final bool randomSelected;
+  final bool autoSelected;
+  final VoidCallback onRandom;
+  final VoidCallback onAuto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.headerBar,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white12),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _PresetTab(
+              label: 'Random',
+              subtitle: 'Busier demo',
+              icon: Icons.shuffle_rounded,
+              selected: randomSelected,
+              onTap: onRandom,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: _PresetTab(
+              label: 'Automatic',
+              subtitle: 'Calmer demo',
+              icon: Icons.auto_mode_rounded,
+              selected: autoSelected,
+              onTap: onAuto,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PresetTab extends StatelessWidget {
+  const _PresetTab({
+    required this.label,
+    required this.subtitle,
+    required this.icon,
+    required this.selected,
     required this.onTap,
   });
 
-  final double bottomInset;
-  final int selectedIndex;
-  final bool rocketActive;
-  final ValueChanged<int> onTap;
+  final String label;
+  final String subtitle;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    const barHeight = 64.0;
-    const fabLift = 38.0;
+    return Material(
+      color: selected ? AppColors.accentBlue : Colors.transparent,
+      borderRadius: BorderRadius.circular(11),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(11),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+          child: Column(
+            children: [
+              Icon(icon, color: Colors.white, size: 20),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: GoogleFonts.dmSans(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                ),
+              ),
+              Text(
+                subtitle,
+                style: GoogleFonts.dmSans(
+                  color: Colors.white.withValues(alpha: 0.75),
+                  fontWeight: FontWeight.w500,
+                  fontSize: 9,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
-    return SizedBox(
-      height: barHeight + fabLift + bottomInset + 8,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.bottomCenter,
-        children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: bottomInset,
-            child: Container(
-              height: barHeight,
+class _InfoPanel extends StatelessWidget {
+  const _InfoPanel({required this.active});
+
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.cardGrey,
+        borderRadius: BorderRadius.circular(14),
+        border: Border(
+          left: BorderSide(
+            color: active ? AppColors.toggleGreen : AppColors.accentBlue,
+            width: 4,
+          ),
+        ),
+      ),
+      child: Text(
+        AppProductInfo.connectionRealityShort,
+        style: GoogleFonts.dmSans(
+          color: Colors.white70,
+          fontWeight: FontWeight.w500,
+          fontSize: 12,
+          height: 1.45,
+        ),
+      ),
+    );
+  }
+}
+
+class _LeadingBadge extends StatelessWidget {
+  const _LeadingBadge({required this.color, required this.icon});
+
+  final Color color;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.22),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.45)),
+      ),
+      child: Icon(icon, color: color, size: 22),
+    );
+  }
+}
+
+class _AppDrawer extends StatelessWidget {
+  const _AppDrawer({
+    required this.onGuide,
+    required this.onProfiles,
+    required this.onRefresh,
+  });
+
+  final VoidCallback onGuide;
+  final VoidCallback onProfiles;
+  final VoidCallback onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    return Drawer(
+      backgroundColor: AppColors.headerBar,
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
                   colors: [AppColors.navBlueTop, AppColors.navBlueBottom],
                 ),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black54,
-                    blurRadius: 12,
-                    offset: Offset(0, -2),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    AppProductInfo.name,
+                    style: GoogleFonts.dmSans(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Quick navigation',
+                    style: GoogleFonts.dmSans(
+                      color: Colors.white70,
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ),
+            ),
+            _DrawerTile(
+              icon: Icons.menu_book_outlined,
+              label: 'Connection guide',
+              onTap: onGuide,
+            ),
+            _DrawerTile(
+              icon: Icons.folder_special_outlined,
+              label: 'Saved profiles',
+              onTap: onProfiles,
+            ),
+            _DrawerTile(
+              icon: Icons.sync_rounded,
+              label: 'Refresh servers',
+              onTap: onRefresh,
+            ),
+            const Spacer(),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                AppProductInfo.settingsReality,
+                style: GoogleFonts.dmSans(
+                  color: Colors.white38,
+                  fontSize: 10,
+                  height: 1.4,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DrawerTile extends StatelessWidget {
+  const _DrawerTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(icon, color: AppColors.accentBlue),
+      title: Text(
+        label,
+        style: GoogleFonts.dmSans(
+          color: Colors.white,
+          fontWeight: FontWeight.w600,
+          fontSize: 14,
+        ),
+      ),
+      onTap: () {
+        Navigator.pop(context);
+        onTap();
+      },
+    );
+  }
+}
+
+class _FlatNavBar extends StatelessWidget {
+  const _FlatNavBar({
+    required this.selectedIndex,
+    required this.onTap,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onTap;
+
+  static const _items = [
+    (Icons.dashboard_outlined, Icons.dashboard_rounded, 'Home'),
+    (Icons.tune_outlined, Icons.tune_rounded, 'Settings'),
+    (Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Log'),
+    (Icons.apps_outlined, Icons.apps_rounded, 'Tools'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.cardGrey,
+        border: Border(top: BorderSide(color: Colors.white.withValues(alpha: 0.08))),
+      ),
+      padding: EdgeInsets.fromLTRB(8, 6, 8, bottom + 6),
+      child: Row(
+        children: List.generate(_items.length, (i) {
+          final selected = selectedIndex == i;
+          final item = _items[i];
+          return Expanded(
+            child: InkWell(
+              onTap: () => onTap(i),
+              borderRadius: BorderRadius.circular(12),
               child: Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Row(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Expanded(
-                      child: _NavItem(
-                        label: 'SETTINGS',
-                        icon: Icons.tune,
-                        selected: selectedIndex == 0,
-                        onTap: () => onTap(0),
-                      ),
+                    Icon(
+                      selected ? item.$2 : item.$1,
+                      color: selected ? AppColors.accentBlue : Colors.white54,
+                      size: 22,
                     ),
-                    Expanded(
-                      child: _NavItem(
-                        label: 'LOG',
-                        icon: Icons.integration_instructions_outlined,
-                        selected: selectedIndex == 1,
-                        onTap: () => onTap(1),
-                        badge: 'LOGS',
-                      ),
-                    ),
-                    // Center spacer absorbs taps; same action as rocket (start).
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => onTap(2),
-                      child: const SizedBox(width: 56, height: 64),
-                    ),
-                    Expanded(
-                      child: _NavItem(
-                        label: 'REFRESH',
-                        icon: Icons.sync,
-                        selected: selectedIndex == 3,
-                        onTap: () => onTap(3),
-                      ),
-                    ),
-                    Expanded(
-                      child: _NavItem(
-                        label: 'TOOLS',
-                        icon: Icons.home_repair_service_outlined,
-                        selected: selectedIndex == 4,
-                        onTap: () => onTap(4),
+                    const SizedBox(height: 4),
+                    Text(
+                      item.$3,
+                      style: GoogleFonts.dmSans(
+                        color: selected ? AppColors.accentBlue : Colors.white54,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                        fontSize: 10,
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: bottomInset + barHeight - fabLift,
-            child: Center(
-              child: Material(
-                elevation: 10,
-                shape: const CircleBorder(),
-                color: rocketActive ? AppColors.toggleGreen : AppColors.fabGrey,
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: () => onTap(2),
-                  child: SizedBox(
-                    width: 72,
-                    height: 72,
-                    child: Center(
-                      child: Icon(
-                        Icons.rocket_launch_rounded,
-                        color: Colors.white,
-                        size: 30,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  const _NavItem({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-    this.badge,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-  final String? badge;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = selected ? Colors.white : Colors.white70;
-    return InkWell(
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Icon(icon, color: color, size: 22),
-              if (badge != null)
-                Positioned(
-                  right: -18,
-                  top: -6,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 1,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.yellowIconBg,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      badge!,
-                      style: GoogleFonts.nunito(
-                        fontSize: 7,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.black,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.nunito(
-              color: color,
-              fontWeight: FontWeight.w800,
-              fontSize: 9,
-              height: 1,
-            ),
-          ),
-        ],
+          );
+        }),
       ),
     );
   }

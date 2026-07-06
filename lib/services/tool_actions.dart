@@ -52,7 +52,7 @@ Future<void> _runToolActionImpl(String id) async {
         break;
       }
       final mail = StoreMetadata.mailtoSupportUri();
-      if (await canLaunchUrl(mail)) {
+      if (mail != null && await canLaunchUrl(mail)) {
         await launchUrl(mail);
       } else {
         AppMessenger.show(

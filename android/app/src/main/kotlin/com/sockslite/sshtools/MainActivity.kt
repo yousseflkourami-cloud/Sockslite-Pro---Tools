@@ -1,4 +1,4 @@
-package com.sockslite.pro
+package com.sockslite.sshtools
 
 import io.flutter.embedding.android.FlutterActivity
 

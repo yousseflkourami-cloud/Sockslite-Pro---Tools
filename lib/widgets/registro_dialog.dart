@@ -25,7 +25,17 @@ Future<void> showRegistroDialog(BuildContext context) {
       return const _RegistroBody();
     },
     transitionBuilder: (context, animation, secondaryAnimation, child) {
-      return FadeTransition(opacity: animation, child: child);
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+      );
+      return SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.08),
+          end: Offset.zero,
+        ).animate(curved),
+        child: FadeTransition(opacity: animation, child: child),
+      );
     },
   );
 }
@@ -167,102 +177,93 @@ class _RegistroBodyState extends State<_RegistroBody> {
   Widget build(BuildContext context) {
     final mono = GoogleFonts.robotoMono(fontSize: 12, height: 1.45);
 
-    return Center(
+    return Align(
+      alignment: Alignment.bottomCenter,
       child: Material(
         color: Colors.transparent,
         child: Container(
-          width: MediaQuery.sizeOf(context).width * 0.92,
-          height: math.min(520, MediaQuery.sizeOf(context).height * 0.58),
-          constraints: const BoxConstraints(maxWidth: 400),
+          width: double.infinity,
+          height: math.min(560, MediaQuery.sizeOf(context).height * 0.62),
           decoration: BoxDecoration(
-            color: AppColors.cardGrey,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white12),
+            color: AppColors.scaffoldBlack,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border.all(color: AppColors.modalBorder),
           ),
-          child: Stack(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Positioned.fill(
-                child: Opacity(
-                  opacity: 0.06,
-                  child: Center(
-                    child: Icon(
-                      Icons.power_settings_new,
-                      size: 180,
-                      color: Colors.white,
-                    ),
+              const SizedBox(height: 10),
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(999),
                   ),
                 ),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 10, 6, 8),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          onPressed: _share,
-                          icon: const Icon(
-                            Icons.share_outlined,
-                            color: Colors.white,
-                            size: 22,
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: _copy,
-                          icon: const Icon(
-                            Icons.copy_outlined,
-                            color: Colors.white,
-                            size: 22,
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: _delete,
-                          icon: const Icon(
-                            Icons.delete_outline,
-                            color: Colors.white,
-                            size: 22,
-                          ),
-                        ),
-                        Expanded(
-                          child: Text(
-                            'LOG',
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.nunito(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 18,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => popAfterInterstitial(context),
-                          icon: const Icon(
-                            Icons.close,
-                            color: Colors.redAccent,
-                            size: 28,
-                          ),
-                        ),
-                      ],
+              Container(
+                margin: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.cardGrey,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.logGreen.withValues(alpha: 0.35)),
+                ),
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: _share,
+                      icon: const Icon(Icons.share_outlined, color: Colors.white70, size: 20),
                     ),
-                  ),
-                  const Divider(height: 1, color: Colors.white12),
-                  Expanded(
-                    child: ListView.separated(
-                      padding: const EdgeInsets.all(14),
-                      itemCount: _lines.length,
-                      separatorBuilder: (_, _) =>
-                          const Divider(color: Colors.white10, height: 20),
-                      itemBuilder: (_, i) {
-                        final e = _lines[i];
-                        return Text(
-                          e.text,
-                          style: mono.copyWith(color: e.color),
-                        );
-                      },
+                    IconButton(
+                      onPressed: _copy,
+                      icon: const Icon(Icons.copy_outlined, color: Colors.white70, size: 20),
                     ),
+                    IconButton(
+                      onPressed: _delete,
+                      icon: const Icon(Icons.delete_outline, color: Colors.white70, size: 20),
+                    ),
+                    Expanded(
+                      child: Text(
+                        'Session log',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.dmSans(
+                          color: AppColors.logGreen,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => popAfterInterstitial(context),
+                      icon: const Icon(Icons.close_rounded, color: Colors.white54),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Container(
+                  margin: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.black,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.white10),
                   ),
-                ],
+                  child: ListView.separated(
+                    itemCount: _lines.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (_, i) {
+                      final e = _lines[i];
+                      return Text(
+                        e.text,
+                        style: mono.copyWith(color: e.color),
+                      );
+                    },
+                  ),
+                ),
               ),
             ],
           ),

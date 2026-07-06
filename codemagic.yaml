@@ -1,15 +1,15 @@
 workflows:
   testFlight:
-    name: "Ios Release"
+    name: "iOS Release"
     integrations:
-      app_store_connect: ZOUHAIR MOUFARAJ
+      app_store_connect: LAAZIZA CHAKHAR
     environment:
       flutter: 3.41.0
       ios_signing:
         provisioning_profiles:
-          - provisioning_SockslitePro
+          - provisioning_SocksLiteTools
         certificates:
-          - Certificate_zouhir
+          - Certificat_fatima
     scripts:
       - name: Set up code signing settings on Xcode project
         script: xcode-project use-profiles
@@ -24,11 +24,9 @@ workflows:
     publishing:
       email:
         recipients:
-          - moufarijamix50@gmail.com
+          - yousseflkourami@gmail.com
         notify:
           success: true
           failure: true
       app_store_connect:
         auth: integration
-
-

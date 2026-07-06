@@ -15,7 +15,7 @@ void showPrivacyPolicyDialog(BuildContext context) {
       backgroundColor: AppColors.cardGrey,
       title: Text(
         'Privacy',
-        style: GoogleFonts.nunito(
+        style: GoogleFonts.dmSans(
           color: Colors.white,
           fontWeight: FontWeight.w800,
         ),
@@ -27,7 +27,7 @@ void showPrivacyPolicyDialog(BuildContext context) {
           children: [
             Text(
               'What this app does',
-              style: GoogleFonts.nunito(
+              style: GoogleFonts.dmSans(
                 color: Colors.white,
                 fontWeight: FontWeight.w800,
                 fontSize: 14,
@@ -36,7 +36,7 @@ void showPrivacyPolicyDialog(BuildContext context) {
             const SizedBox(height: 8),
             Text(
               AppProductInfo.connectionRealityShort,
-              style: GoogleFonts.nunito(
+              style: GoogleFonts.dmSans(
                 color: Colors.white70,
                 height: 1.45,
                 fontSize: 14,
@@ -45,7 +45,7 @@ void showPrivacyPolicyDialog(BuildContext context) {
             const SizedBox(height: 16),
             Text(
               'Data on your device',
-              style: GoogleFonts.nunito(
+              style: GoogleFonts.dmSans(
                 color: Colors.white,
                 fontWeight: FontWeight.w800,
                 fontSize: 14,
@@ -53,10 +53,29 @@ void showPrivacyPolicyDialog(BuildContext context) {
             ),
             const SizedBox(height: 8),
             Text(
-              'We store preferences and session-related UI state locally '
-              '(SharedPreferences). No account is required for this build. '
-              'We do not run third-party analytics in this client unless you add them.',
-              style: GoogleFonts.nunito(
+              'Preferences, saved profile notes, and preview UI state are stored '
+              'locally on your device (SharedPreferences). No account is required.',
+              style: GoogleFonts.dmSans(
+                color: Colors.white70,
+                height: 1.45,
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Advertising',
+              style: GoogleFonts.dmSans(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'This app may show ads through Google AdMob and related ad networks. '
+              'Those partners may collect device and usage data to serve and measure '
+              'ads, subject to their policies and your consent choices on iOS.',
+              style: GoogleFonts.dmSans(
                 color: Colors.white70,
                 height: 1.45,
                 fontSize: 14,
@@ -65,7 +84,7 @@ void showPrivacyPolicyDialog(BuildContext context) {
             const SizedBox(height: 16),
             Text(
               'When you share',
-              style: GoogleFonts.nunito(
+              style: GoogleFonts.dmSans(
                 color: Colors.white,
                 fontWeight: FontWeight.w800,
                 fontSize: 14,
@@ -73,29 +92,9 @@ void showPrivacyPolicyDialog(BuildContext context) {
             ),
             const SizedBox(height: 8),
             Text(
-              'If you export or share the log, that content leaves the device under '
-              'your control. Email and web links open in other apps or the browser.',
-              style: GoogleFonts.nunito(
-                color: Colors.white70,
-                height: 1.45,
-                fontSize: 14,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'App Store',
-              style: GoogleFonts.nunito(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-                fontSize: 14,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Your listing’s Privacy Nutrition Labels and the privacy policy URL '
-              'in App Store Connect must match what you actually collect. Update '
-              'this screen and your hosted policy before submission.',
-              style: GoogleFonts.nunito(
+              'If you export or share the log or a profile, that content leaves the '
+              'device under your control. Email and web links open in other apps.',
+              style: GoogleFonts.dmSans(
                 color: Colors.white70,
                 height: 1.45,
                 fontSize: 14,
@@ -120,7 +119,7 @@ void showPrivacyPolicyDialog(BuildContext context) {
             },
             child: Text(
               'Full policy',
-              style: GoogleFonts.nunito(
+              style: GoogleFonts.dmSans(
                 color: AppColors.accentBlue,
                 fontWeight: FontWeight.w800,
               ),
@@ -130,7 +129,7 @@ void showPrivacyPolicyDialog(BuildContext context) {
           onPressed: () => Navigator.of(ctx).pop(),
           child: Text(
             'OK',
-            style: GoogleFonts.nunito(
+            style: GoogleFonts.dmSans(
               color: AppColors.accentBlue,
               fontWeight: FontWeight.w800,
             ),

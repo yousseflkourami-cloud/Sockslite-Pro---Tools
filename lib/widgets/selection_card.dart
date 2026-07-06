@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/app_colors.dart';
-import 'gradient_auto_text.dart';
 
 class SelectionCard extends StatelessWidget {
   const SelectionCard({
@@ -25,54 +24,51 @@ class SelectionCard extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           decoration: BoxDecoration(
-            color: AppColors.cardGrey,
-            borderRadius: BorderRadius.circular(15),
-            border: selected
-                ? Border.all(color: AppColors.accentBlue, width: 2)
-                : null,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.35),
-                blurRadius: 8,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            color: AppColors.headerBar,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? AppColors.accentBlue : Colors.white10,
+              width: selected ? 1.5 : 1,
+            ),
           ),
           child: Row(
             children: [
               leading,
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       title,
-                      style: GoogleFonts.nunito(
+                      style: GoogleFonts.dmSans(
                         color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: GoogleFonts.nunito(
+                      style: GoogleFonts.dmSans(
                         color: Colors.white54,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        fontSize: 11,
                       ),
                     ),
                   ],
                 ),
               ),
-              const GradientAutoText(),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: selected ? AppColors.accentBlue : Colors.white30,
+              ),
             ],
           ),
         ),
